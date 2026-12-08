@@ -302,3 +302,22 @@ dialog{border-radius:28px;background:var(--card);box-shadow:0 24px 80px #0009}di
 /* Títulos de tarjeta más discretos sin reducir los titulares de noticias. */
 .card .card-head h2{font-size:clamp(15px,1.3vw,17px)}
 .grid.carousel-active :is(.weather-card,.calendar-card,.shopping-card,.news-card) .card-head h2{font-size:clamp(18px,1.8vw,24px)}
+
+/* Teléfono: tarjetas compactas y desplazamiento natural, incluso en pantalla completa. */
+@media (max-width:740px){
+  .shell:not(.carousel-mode){height:auto;min-height:100dvh;padding:12px;gap:12px}
+  .shell:fullscreen:not(.carousel-mode){height:100dvh;min-height:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+  .shell:not(.carousel-mode) .grid{flex:none;gap:10px;grid-template-rows:auto}
+  .shell:not(.carousel-mode) .card{min-height:0;padding:14px;border-radius:20px}
+  .welcome{gap:8px}.date-line{gap:5px 10px}.clock-time{font-size:30px}.welcome h1{font-size:18px}.top-connection{font-size:11px}
+  .tools{gap:5px}.icon-button{width:44px;height:44px}.icon-button svg{width:18px;height:18px}
+  .card .card-head h2{font-size:15px;gap:7px}.card h2>span[data-icon]{width:28px;height:28px;border-radius:9px}.card h2>span[data-icon] svg{width:16px;height:16px}
+  .detail-open{min-height:40px;padding:6px 10px;font-size:11px}
+  .weather-main{padding:8px 0}.temperature{font-size:54px}.weather-description{font-size:16px;margin:4px 0}.weather-range{font-size:11px;margin-top:5px}.weather-range span{margin:0 4px}
+  .weather-art{width:80px;height:80px;flex-shrink:0}.weather-art .weather-symbol{font-size:68px}.weather-art .weather-symbol.cloudy{font-size:60px}
+  .weather-details{gap:8px;margin:4px 0 8px;padding-top:8px;font-size:11px}.hourly{padding-bottom:8px;gap:6px}.hour{font-size:12px}
+  .calendar-body,.shopping-body{padding:8px 0}.calendar-body .event{gap:8px;padding:7px 0}.calendar-body .event-date{width:36px;min-width:36px;height:42px}.calendar-body .event-day{font-size:20px}
+  .shopping-grid{gap:6px}.shopping-item{padding:8px;font-size:13px;gap:7px}.list-caption{margin:8px 0 0}
+  .news-list{padding:5px 0}.news-item{gap:9px;padding:8px 0}.news-copy h3{font-size:15px;line-height:1.35}.news-copy p{margin-top:4px}
+  .card-foot{font-size:11px;padding-top:8px}.empty{min-height:90px;gap:7px}.empty p{line-height:1.4}.loading{padding:24px 0}
+}
