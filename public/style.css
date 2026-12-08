@@ -248,3 +248,41 @@ html,body{max-width:100%;overflow-x:clip}
 .grid.carousel-active .calendar-card .event-day{font-size:clamp(27px,2.5vw,34px)}
 .grid.carousel-active .calendar-card .event-month,.grid.carousel-active .shopping-card .list-caption{font-size:clamp(12px,1vw,15px)}
 .grid.carousel-active :is(.weather-card,.calendar-card,.shopping-card) .card-foot{font-size:clamp(12px,1vw,15px)}
+
+/* Widget refresh: system typography, layered surfaces and generous touch targets. */
+:root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;--bg:#101725;--card:#222c3d;--text:#f7f8fc;--muted:#bdc8d9;--line:#ffffff1c;--sub:#ffffff0c;--shadow:#080d1b66;--green:#bdebd8}
+body{background:radial-gradient(ellipse at 12% 0%,#33445e 0,transparent 48%),radial-gradient(ellipse at 95% 95%,#273b4d 0,transparent 50%),var(--bg);background-attachment:fixed}
+.shell{padding:clamp(16px,2.4vw,32px);gap:clamp(14px,1.5vw,22px)}
+.welcome{margin:0;gap:14px;flex-wrap:wrap}
+.clock-time{font-weight:650;letter-spacing:-.055em}
+.welcome h1{font-weight:500;letter-spacing:-.035em;color:var(--muted)}
+.top-connection{font-size:12px;color:var(--muted)}
+.tools{margin-left:auto;gap:8px}
+.icon-button{width:44px;height:44px;border:1px solid #ffffff20;background:#ffffff12;box-shadow:inset 0 1px #ffffff12}
+.icon-button:hover{background:#ffffff25}
+.icon-button[aria-pressed="true"]{background:#c5e8ff;color:#20334a}
+.grid{gap:clamp(12px,1.5vw,20px)}
+.card{border-radius:28px;padding:clamp(18px,2vw,26px);background:linear-gradient(145deg,#ffffff0b,transparent 55%),var(--card);box-shadow:0 12px 30px var(--shadow),inset 0 1px #ffffff18}
+.weather-card{background:radial-gradient(circle at 85% 20%,#84c7f052,transparent 40%),linear-gradient(145deg,#315f91,#233d69);border-color:#ffffff24}
+.calendar-card{background-color:#30334a}.shopping-card{background-color:#293e40}.news-card{background-color:#393448}
+.card-head h2{font-size:clamp(17px,1.5vw,20px);font-weight:650;letter-spacing:-.025em}
+.card h2>span[data-icon]{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#e1e8ff;background:#ffffff1a}
+.weather-card .card-head svg{color:#fff}.shopping-card h2>span[data-icon]{color:#b5efdb}.news-card h2>span[data-icon]{color:#f2c8dd}
+.tag{font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.card-foot{font-size:12px;line-height:1.3;padding-top:10px;color:var(--muted)}
+.temperature{font-weight:300;letter-spacing:-.07em}.weather-description{font-weight:600}.weather-range,.weather-details,.hour time{color:#d8e8f8}.weather-details{font-size:12px}.hour{font-size:13px}
+.calendar-body .event{border-left:0;border-bottom:1px solid var(--line);padding:9px 0;margin:0}
+.calendar-body .event:last-child{border-bottom:0}
+.calendar-body .event-date{background:#f6d9e326;color:#ffd9e5;border-radius:12px}
+.calendar-body .event-time,.event-location{font-size:12px}.event h3{font-size:16px;font-weight:600}
+.shopping-item{background:#ffffff10;border:1px solid #ffffff0b;border-radius:15px;font-weight:500}.check-circle{border-color:#b7dbd0;color:#bcf2df}.list-caption{font-size:11px}
+.news-item{border-color:var(--line)}.news-item:hover .news-copy h3{text-decoration:underline}.news-index,.news-arrow{color:#d3b8cc}.news-copy h3{font-weight:550;line-height:1.35}.news-copy p{font-size:10px;letter-spacing:.05em}
+.empty strong{font-weight:600}.empty p{font-size:14px}.loading{font-size:15px}
+dialog{border-radius:28px;background:var(--card);box-shadow:0 24px 80px #0009}dialog::backdrop{background:#0a1020b8;backdrop-filter:blur(10px)}.dialog-head h2{font-weight:650}.setting-row strong,.integration-note strong{font-weight:600}.setting-row input{width:28px;height:28px;accent-color:#76cbaa}.setting-row p,.integration-note p,.settings-note{font-size:13px}
+#alexa-reconnect{min-height:44px;padding:8px;color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.light{--bg:#dce5f0;--card:#f8faff;--text:#253247;--muted:#526278;--line:#263d5a20;--sub:#233d5c0c;--shadow:#314b7026;--green:#327c68;background:radial-gradient(ellipse at 10% 0%,#fff 0,transparent 50%),radial-gradient(ellipse at 95% 90%,#bdd4e7 0,transparent 50%),var(--bg)}
+.light .card:not(.weather-card){background-color:var(--card)}.light .calendar-card{background-color:#fcf6fa}.light .shopping-card{background-color:#f2faf7}.light .news-card{background-color:#f8f6fc}
+.light .card:not(.weather-card) h2>span[data-icon]{background:#344d6a12;color:#506581}.light .calendar-body .event-date{background:#f6dce6;color:#a43a62}.light .shopping-item{background:#243f3409;border-color:#243f3410}.light .news-index,.light .news-arrow{color:#80677e}
+.light .weather-card{--text:#f7faff;--muted:#d8e8f8;--line:#ffffff30}.light .weather-card .card-foot{color:#d8e8f8}.light .icon-button{background:#ffffff80;border-color:#354d6820}.light .icon-button[aria-pressed="true"]{background:#315f91;color:white}
+@media(max-width:740px){.shell{padding:16px;gap:16px}.welcome{gap:10px}.date-line{flex-wrap:wrap;gap:4px 12px}.welcome h1{white-space:normal}.tools{margin-left:auto}.card{min-height:260px}.grid.carousel-active .card{min-height:0}.tag{font-size:9px}}
+@media(max-width:420px){.top-connection{order:3;width:100%}.tools{gap:5px}.icon-button{width:44px;height:44px}.card{padding:18px}.card-head{gap:6px}.weather-details{gap:10px;flex-wrap:wrap}}
