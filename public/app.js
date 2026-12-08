@@ -6,6 +6,8 @@ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const safeLink=url=>{try{const u=new URL(url);return ['https:','http:'].includes(u.protocol)?escape(u.href):'#';}catch{return '#';}};
 let config={city:'Andorra la Vella',timezone:'Europe/Andorra',refreshMs:900000};
 let reconnecting=false;
+const displayedData={};
+let activeDetail=null;
 let demo=false,busy=false,nextRefresh=Date.now()+900000,wake=null,states={},realData={},generation=0;
 const storage={get(k){try{return localStorage.getItem(k);}catch{return null;}},set(k,v){try{localStorage.setItem(k,v);}catch{}}};
 function fmt(value,opts){return new Intl.DateTimeFormat('es-ES',{timeZone:config.timezone,...opts}).format(new Date(value));}
@@ -13,7 +15,7 @@ const hour=d=>fmt(d,{hour:'2-digit',minute:'2-digit'});
 function weatherCode(code,isDay=1){if(code===0)return [isDay?'Despejado':'Noche despejada',isDay?'☀':'☾'];if(code<=2)return ['Parcialmente nublado','⛅'];if(code===3)return ['Cielo cubierto','☁'];if(code<=48)return ['Niebla','≋'];if(code>=95)return ['Tormenta','ϟ'];if((code>=71&&code<=77)||code===85||code===86)return ['Nieve','❄'];return ['Lluvia','☂'];}
 function updateClock(){const now=new Date();$('#clock').textContent=hour(now);$('#date').textContent=fmt(now,{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase());}
 function empty(iconName,title,copy){return `<div class="empty"><span class="empty-icon">${icon(iconName)}</span><strong>${escape(title)}</strong><p>${escape(copy)}</p></div>`;}
-function setState(name,result){states[name]=result.status;const labels={unconfigured:'Pendiente de conectar',error:'Sin conexión',stale:'Datos anteriores',login_required:'Iniciar sesión'};$('#'+name+'-state').textContent=demo?'Datos de ejemplo':result.status==='ok'?`Actualizado ${hour(result.updatedAt)}`:labels[result.status]||'';updateConnection();}
+function setState(name,result){displayedData[name]=result;if(activeDetail===name)renderDetail(name);states[name]=result.status;const labels={unconfigured:'Pendiente de conectar',error:'Sin conexión',stale:'Datos anteriores',login_required:'Iniciar sesión'};$('#'+name+'-state').textContent=demo?'Datos de ejemplo':result.status==='ok'?`Actualizado ${hour(result.updatedAt)}`:labels[result.status]||'';updateConnection();}
 function updateConnection(){const sourceLabels={weather:'El tiempo',news:'Noticias',calendar:'Google Calendar',shopping:'Alexa (lista de compras)'};const statuses=Object.values(states);const failed=statuses.some(x=>x==='error'||x==='stale');const login=statuses.includes('login_required');const unavailable=Object.entries(states).filter(([,status])=>status==='error'||status==='stale').map(([name])=>sourceLabels[name]||name);const unavailableMessage=unavailable.length===1?`Fuente no disponible: ${unavailable[0]}`:`Fuentes no disponibles: ${unavailable.join(', ')}`;const message=demo?'Vista de ejemplo · datos ficticios':!navigator.onLine?'Sin internet · se conserva la última información':login?'Alexa necesita reconectarse · pulsa Reconectar Alexa':failed?unavailableMessage:statuses.includes('unconfigured')?'Panel activo · hay conexiones pendientes':'';$('#connection-dot').classList.toggle('warning',failed||login||!navigator.onLine);$('#connection-text').textContent=message;$('.top-connection').hidden=!message;}
 function renderWeather(r){setState('weather',r);$('#city').textContent=config.city;if(!r.data){$('#weather-content').innerHTML=empty('pin','El tiempo, en un momento','No podemos consultar la previsión ahora. Volveremos a intentarlo automáticamente.');return;}const d=r.data,c=d.current,[label,symbol]=weatherCode(c.weather_code,c.is_day);let hours=[];for(let i=0;i<d.hourly.time.length&&hours.length<3;i++)if(d.hourly.time[i]*1000>Date.now())hours.push(`<div class="hour"><time>${hour(d.hourly.time[i]*1000)}</time><span class="hour-symbol">${weatherCode(d.hourly.weather_code[i])[1]}</span><span>${Math.round(d.hourly.temperature_2m[i])}°</span></div>`);
 $('#weather-content').innerHTML=`<div class="weather-main"><div><div class="temperature">${Math.round(c.temperature_2m)}°</div><div class="weather-description">${label}</div><div class="weather-range">↑ ${Math.round(d.daily.temperature_2m_max[0])}° <span>/</span> ↓ ${Math.round(d.daily.temperature_2m_min[0])}° <span>·</span> Sensación ${Math.round(c.apparent_temperature)}°</div></div><div class="weather-art" aria-hidden="true"><span class="weather-symbol ${c.weather_code>2?'cloudy':''}">${symbol}</span></div></div><div class="weather-details"><span>${icon('wind')}${Math.round(c.wind_speed_10m)} km/h</span><span>${icon('drop')}${c.relative_humidity_2m}% humedad</span><span>${d.daily.precipitation_probability_max[0]??'—'}% lluvia</span></div><div class="hourly">${hours.join('')}</div>`;}
@@ -71,6 +73,49 @@ function toggleCarousel(){
   showCarouselCard();
 }
 $('#carousel').onclick=toggleCarousel;
+// El botón ofrece acceso por teclado; el resto de la tarjeta también responde al toque.
+const detailLabels={weather:['El tiempo','Previsión'],calendar:['Tu agenda','Próximos 7 días'],shopping:['Lista de la compra','Alexa'],news:['Noticias','Actualidad']};
+for(const [name,labels] of Object.entries(detailLabels)){
+  const card=$('.'+name+'-card');
+  const button=document.createElement('button');button.type='button';button.className='detail-open';button.textContent='Ver detalle';button.setAttribute('aria-label','Ver detalle: '+labels[0]);button.setAttribute('aria-haspopup','dialog');
+  card.querySelector('.card-head').append(button);
+  card.addEventListener('click',event=>{if(event.target.closest('a,button,input,select,textarea'))return;openDetail(name);});
+  button.addEventListener('click',()=>openDetail(name));
+}
+function detailEmpty(name,r){
+  const messages={weather:'No hay datos del tiempo disponibles.',calendar:r?.status==='unconfigured'?'Conecta Google Calendar para ver tu agenda.':'No hay datos de la agenda disponibles.',shopping:r?.status==='login_required'?'Alexa necesita iniciar sesión. Usa «Reconectar Alexa» en la tarjeta principal.':'No hay datos de la lista disponibles.',news:'No hay noticias disponibles.'};
+  return `<div class="detail-empty">${escape(messages[name])}</div>`;
+}
+function renderDetail(name){
+  const r=displayedData[name],d=r?.data,labels=detailLabels[name];
+  $('#detail-title').textContent=labels[0];$('#detail-eyebrow').textContent=labels[1];
+  const stateLabels={unconfigured:'Pendiente de conectar',error:'Sin conexión',stale:'Mostrando datos anteriores',login_required:'Alexa necesita iniciar sesión'};
+  $('#detail-state').textContent=demo?'Datos de ejemplo':r?.status==='ok'?(r.updatedAt?'Actualizado '+hour(r.updatedAt):'Actualizado'):stateLabels[r?.status]||'Consultando…';
+  let html='';
+  if(!d)html=detailEmpty(name,r);
+  else if(name==='weather'){
+    const c=d.current,[description,symbol]=weatherCode(c.weather_code,c.is_day);
+    const items=[];for(let i=0;i<d.hourly.time.length&&items.length<24;i++){const time=d.hourly.time[i]*1000;if(time>Date.now())items.push(`<div class="forecast-hour"><span>${escape(fmt(time,{weekday:'short',hour:'2-digit',minute:'2-digit'}))}</span><b>${weatherCode(d.hourly.weather_code[i])[1]}</b><strong>${Math.round(d.hourly.temperature_2m[i])}°</strong></div>`);}
+    html=`<div class="detail-weather"><div><span class="detail-temperature">${Math.round(c.temperature_2m)}°</span><p>${escape(description)} · Sensación ${Math.round(c.apparent_temperature)}°</p></div><span class="detail-weather-symbol" aria-hidden="true">${symbol}</span></div><div class="detail-metrics"><div><span>Máxima / mínima</span><strong>${Math.round(d.daily.temperature_2m_max[0])}° / ${Math.round(d.daily.temperature_2m_min[0])}°</strong></div><div><span>Viento</span><strong>${Math.round(c.wind_speed_10m)} km/h</strong></div><div><span>Humedad</span><strong>${escape(c.relative_humidity_2m)} %</strong></div><div><span>Probabilidad de lluvia hoy</span><strong>${escape(d.daily.precipitation_probability_max[0]??'—')} %</strong></div></div><h3 class="detail-section-title">Próximas horas</h3><div class="forecast-grid">${items.join('')||'<p>Sin previsión por horas disponible.</p>'}</div><p class="detail-caption">Datos de ${escape(config.city)} · Open-Meteo</p>`;
+  }else if(name==='calendar'){
+    const events=d.filter(x=>new Date(x.end)>new Date());
+    html=events.length?`<div class="detail-list">${events.map(x=>`<article class="detail-row"><div class="detail-date"><strong>${escape(fmt(x.start,{day:'numeric'}))}</strong><span>${escape(fmt(x.start,{month:'short'}))}</span></div><div><p class="detail-meta">${escape(fmt(x.start,{weekday:'long',day:'numeric',month:'long'}))} · ${x.allDay?'Todo el día':escape(hour(x.start)+' – '+hour(x.end))}</p><h3>${escape(x.title)}</h3>${x.location?`<p class="detail-meta">${escape(x.location)}</p>`:''}</div></article>`).join('')}</div>`:'<div class="detail-empty">No tienes eventos en los próximos siete días.</div>';
+    html+='<p class="detail-caption">Google Calendar · Consulta de los próximos 7 días</p>';
+  }else if(name==='shopping'){
+    const items=[...d.items].sort((a,b)=>Number(a.completed)-Number(b.completed)),pending=items.filter(x=>!x.completed).length;
+    html=`<p class="detail-summary">${pending} ${pending===1?'artículo pendiente':'artículos pendientes'} · ${items.length-pending} ${items.length-pending===1?'completado':'completados'}</p>${items.length?`<div class="detail-shopping">${items.map(x=>`<div class="shopping-item ${x.completed?'done':''}"><span class="check-circle" aria-label="${x.completed?'Comprado':'Pendiente'}">${x.completed?'✓':''}</span>${escape(x.name)}</div>`).join('')}</div>`:'<div class="detail-empty">Tu lista está vacía.</div>'}<p class="detail-caption">Lista de Alexa de solo lectura · Los cambios se hacen en Alexa${d.updatedAt?' · Lectura: '+escape(fmt(d.updatedAt,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):''}</p>`;
+  }else if(name==='news'){
+    html=d.length?`<div class="detail-list">${d.map(x=>`<a class="detail-news" href="${safeLink(x.url)}" target="_blank" rel="noopener noreferrer"><div><p class="detail-meta">${escape(x.source)}${x.publishedAt?' · '+escape(fmt(x.publishedAt,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):''}</p><h3>${escape(x.title)}</h3></div><span aria-hidden="true">↗</span></a>`).join('')}</div><p class="detail-caption">Toca un titular para leer la noticia en su fuente.</p>`:'<div class="detail-empty">No hay titulares disponibles.</div>';
+  }
+  $('#detail-content').innerHTML=html;
+}
+function openDetail(name){
+  if($('#detail-dialog').open)return;
+  activeDetail=name;clearTimeout(carouselTimer);carouselTimer=null;renderDetail(name);$('#detail-dialog').showModal();
+}
+$('#close-detail').onclick=()=>$('#detail-dialog').close();
+$('#detail-dialog').addEventListener('click',event=>{if(event.target===$('#detail-dialog'))$('#detail-dialog').close();});
+$('#detail-dialog').addEventListener('close',()=>{activeDetail=null;if(carouselActive)showCarouselCard();});
 $('#refresh').onclick=()=>demo?example():refresh(true);
 $('#settings').onclick=()=>$('#settings-dialog').showModal();$('#close-settings').onclick=()=>$('#settings-dialog').close();
 $('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('.shell').requestFullscreen)await $('.shell').requestFullscreen();else toast('Este navegador no permite pantalla completa. Usa «Añadir a pantalla de inicio».');}catch{toast('No se pudo activar la pantalla completa.');}};
